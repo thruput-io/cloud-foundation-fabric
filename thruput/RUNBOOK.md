@@ -167,17 +167,44 @@ playbook.
 
 In order. Nothing here touches the organization until step 5.
 
-1. **Fork or mirror** `GoogleCloudPlatform/cloud-foundation-fabric` into `thruput-io`. Pin a tag;
-   do not track `master`.
-2. **Turn tonight's config into a test fixture.** Copy `data/0-org-setup/` from this directory into
-   `tests/fast/stages/s0_org_setup/data-thruput/`, add `thruput.tfvars` with **relative** paths, add
-   a `thruput` entry to `tftest.yaml`, and generate the inventory with
+**0. Fork — DONE (2026-08-31).** `thruput-io/cloud-foundation-fabric`, forked from
+`GoogleCloudPlatform/cloud-foundation-fabric`, default branch `master`. This document lives in it
+under `thruput/`.
+
+1. **Work in a clone of the fork**, not in the upstream checkout:
+
+   ```
+   GH_TOKEN=$(get-gh-token.sh) gh repo clone thruput-io/cloud-foundation-fabric \
+     /Users/Shared/workspace/infra/fabric
+   ```
+
+   Under `/Users/Shared/workspace/` so the cleared `credential.helper` in
+   `.gitconfig_shared` applies and the token is used without a keychain prompt.
+
+   Then pin a version — `git tag -l | tail` — and branch from a release tag. Do not work off
+   `master`.
+
+   Beware: `gh` inside a fork infers the **upstream** repository for `pr create`. Always pass
+   `-R thruput-io/cloud-foundation-fabric`.
+
+2. **Turn the config into a test fixture.** Copy `data/0-org-setup/` from the local config directory
+   into `tests/fast/stages/s0_org_setup/data-thruput/`, add `thruput.tfvars` with **relative** paths,
+   add a `thruput` entry to `tftest.yaml`, and generate the inventory with
    `tools/generate_plan_summary.py`.
-3. **Iterate on the plan** until the hierarchy, IAM and WIF are exactly what you want. This is where
-   design work belongs, and it costs nothing per iteration.
-4. **Build the stage repository** with module sources rewritten to the fork, repo-relative paths, no
-   symlinks. `fast/extras/0-cicd-github` does this, and needs a token with `admin:org` — the GitHub
-   App token from `get-gh-token.sh` cannot create repositories.
+
+3. **Iterate on the plan** until the hierarchy, IAM and WIF are exactly what you want:
+
+   ```
+   TF_PLUGIN_CACHE_DIR=/tmp/tfcache pytest tests/fast/stages/s0_org_setup
+   ```
+
+   No organization, no billing account, no credentials. This is where design work belongs, and it
+   costs nothing per iteration.
+
+4. **Build the stage repository** — `thruput-io/0-org-setup`, module sources rewritten to the fork,
+   repo-relative paths, no symlinks. `fast/extras/0-cicd-github` does this, and needs a token with
+   `admin:org`; the GitHub App token from `get-gh-token.sh` cannot create repositories.
+
 5. **Then, and only then**, Phase A below.
 
 The three files worth carrying forward are `data/0-org-setup/folders/**`, `cicd.yaml`, and
